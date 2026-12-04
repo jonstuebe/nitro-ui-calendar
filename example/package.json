@@ -1,0 +1,29 @@
+{
+  "name": "calendarexample",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "Modules/*"
+  ],
+  "scripts": {
+    "postinstall": "nitro-ui prepare",
+    "start": "nitro-ui start",
+    "ios": "nitro-ui ios",
+    "android": "nitro-ui android",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "nitro-ui-core": "0.3.0",
+    "nitro-ui-renderer": "0.3.0",
+    "nitro-ui-navigation": "0.3.0",
+    "nitro-ui-glass": "0.3.0",
+    "nitro-ui-cli": "0.3.0",
+    "react": "19.3.0",
+    "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
+    "nitro-ui-calendar": "file:../package"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.0",
+    "typescript": "7.0.2"
+  }
+}
