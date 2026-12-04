@@ -1,4 +1,4 @@
-node_modules/
+node_modules
 .nitro/
 .DS_Store
 *.tsbuildinfo

@@ -24,7 +24,15 @@ import {
   type Event,
   type PermissionResponse
 } from 'nitro-ui-calendar'
-import { ScrollView, TapGestureRecognizer, Text, useColorScheme, View } from 'nitro-ui-renderer'
+import {
+  ScrollView,
+  ScrollViewContent,
+  TapGestureRecognizer,
+  Text,
+  useColorScheme,
+  useSafeAreaInsets,
+  View
+} from 'nitro-ui-renderer'
 
 const DAY = 86_400_000
 const HOUR = 3_600_000
@@ -89,6 +97,7 @@ function Section({ title }: { title: string }) {
 
 export function App() {
   const colorScheme = useColorScheme()
+  const insets = useSafeAreaInsets()
   const label = colorScheme === 'dark' ? 'white' : 'black'
   const [lines, setLines] = useState<string[]>([])
   const [watching, setWatching] = useState(false)
@@ -97,6 +106,7 @@ export function App() {
   const [eventId, setEventId] = useState<string>()
   const [eventStart, setEventStart] = useState<Date>()
   const [busy, setBusy] = useState(false)
+  const [paused, setPaused] = useState(false)
 
   const log = useCallback((...added: string[]) => setLines((current) => [...added, ...current].slice(0, 12)), [])
 
@@ -138,29 +148,37 @@ export function App() {
 
   // Watch for changes while the app has full access.
   useEffect(() => {
-    if (!watching) return undefined
+    if (!watching || paused) return undefined
     try {
       return addCalendarChangeListener(() => setChanges((count) => count + 1))
     } catch (error) {
       log(`Change listener: ${describeError(error)}`)
       return undefined
     }
-  }, [watching, log])
+  }, [watching, paused, log])
 
   const press = (handler: () => void) => (busy ? undefined : handler)
   const withEvent = (handler: (id: string) => () => void) =>
     eventId === undefined || busy ? undefined : handler(eventId)
 
   return (
-    <ScrollView layout={{ flex: 1 }}>
-      <View layout={{ padding: 20, gap: 10 }}>
+    <ScrollView layout={{ flex: 1 }} style={{ background: colorScheme === 'dark' ? 'black' : 'white' }}>
+      <ScrollViewContent
+        layout={{ paddingTop: insets.top + 20, paddingBottom: insets.bottom + 20, paddingHorizontal: 20, gap: 10 }}
+      >
         <Text fontSize={28} color={label}>Calendar</Text>
         <Text fontSize={15} color="#8E8E93">
           EventKit on iOS, CalendarContract on Android. Outcomes appear below, newest first.
         </Text>
         <Text fontSize={15} color={label}>
-          {watching ? `Watching for changes: ${changes} so far.` : 'Not watching for changes (needs full access).'}
+          {watching
+            ? `${paused ? 'Stopped watching' : 'Watching'} for changes: ${changes} so far.`
+            : 'Not watching for changes (needs full access).'}
         </Text>
+        <Button
+          label={paused ? 'Start watching for changes' : 'Stop watching for changes'}
+          onPress={watching ? () => setPaused((value) => !value) : undefined}
+        />
         <View layout={{ marginVertical: 6, gap: 4 }}>
           {(lines.length === 0 ? ['Nothing yet.'] : lines).map((line, index) => (
             <Text key={`${index}-${line}`} fontSize={15} color={index === 0 ? label : '#8E8E93'}>
@@ -252,6 +270,13 @@ export function App() {
           onPress={withEvent((id) => run('Get event', async () => `Got ${describeEvent(await getEventAsync(id))}.`))}
         />
         <Button
+          label="Get the second occurrence"
+          onPress={withEvent((id) => run('Get occurrence', async () => {
+            const second = new Date((eventStart ?? tomorrowAt(10)).getTime() + DAY)
+            return `Got occurrence ${describeEvent(await getEventAsync(id, { instanceStartDate: second }))}.`
+          }))}
+        />
+        <Button
           label="Move the second occurrence an hour later"
           onPress={withEvent((id) => run('Update occurrence', async () => {
             const second = new Date((eventStart ?? tomorrowAt(10)).getTime() + DAY)
@@ -276,6 +301,14 @@ export function App() {
           }))}
         />
         <Button
+          label="Delete the third occurrence"
+          onPress={withEvent((id) => run('Delete occurrence', async () => {
+            const third = new Date((eventStart ?? tomorrowAt(10)).getTime() + 2 * DAY)
+            await deleteEventAsync(id, { instanceStartDate: third })
+            return `Deleted the occurrence on ${day(third)} ${time(third)}.`
+          }))}
+        />
+        <Button
           label="Delete the event"
           onPress={withEvent((id) => run('Delete event', async () => {
             await deleteEventAsync(id)
@@ -297,6 +330,13 @@ export function App() {
           ))}
         />
         <Button
+          label="Open two add-event sheets (second fails)"
+          onPress={press(() => {
+            present('First sheet', () => createEventInCalendarAsync({ title: 'First sheet' }))()
+            run('Second sheet', async () => `Second sheet: ${describeDialog(await createEventInCalendarAsync({ title: 'Second sheet' }))}.`)()
+          })}
+        />
+        <Button
           label="Edit the event in the system editor"
           onPress={withEvent((id) => present('Edit sheet', () => editEventInCalendarAsync({ id })))}
         />
@@ -311,13 +351,34 @@ export function App() {
           onPress={press(run('Missing event', async () => `Unexpectedly found ${describeEvent(await getEventAsync('999999999'))}.`))}
         />
         <Button
+          label="Get a missing occurrence (fails)"
+          onPress={withEvent((id) => run('Missing occurrence', async () => {
+            const start = new Date((eventStart ?? tomorrowAt(10)).getTime() + 30 * DAY)
+            return `Unexpectedly found ${describeEvent(await getEventAsync(id, { instanceStartDate: start }))}.`
+          }))}
+        />
+        <Button
+          label="Delete a missing calendar (fails)"
+          onPress={press(run('Missing calendar', async () => {
+            await deleteCalendarAsync('no-such-calendar')
+            return 'Unexpectedly deleted a missing calendar.'
+          }))}
+        />
+        <Button
+          label="Create an event in a missing calendar (fails)"
+          onPress={press(run('Missing calendar event', async () => {
+            const event = await createEventAsync({ calendarId: 'no-such-calendar', title: 'Nowhere', startDate: tomorrowAt(12), endDate: tomorrowAt(13) })
+            return `Unexpectedly created ${describeEvent(event)}.`
+          }))}
+        />
+        <Button
           label="Create an event ending before it starts (fails)"
           onPress={press(run('Backwards event', async () => {
             const event = await createEventAsync({ title: 'Backwards', startDate: tomorrowAt(11), endDate: tomorrowAt(10) })
             return `Unexpectedly created ${describeEvent(event)}.`
           }))}
         />
-      </View>
+      </ScrollViewContent>
     </ScrollView>
   )
 }
