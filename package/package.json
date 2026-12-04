@@ -1,16 +1,68 @@
 {
-  "name": "app-calendar",
-  "version": "0.0.0",
-  "private": true,
+  "name": "nitro-ui-calendar",
+  "version": "0.1.0",
+  "description": "Calendars and events for NitroUI apps on iOS and Android: permissions, reading, writing and the system event screens.",
+  "keywords": [
+    "nitro-ui",
+    "nitroui",
+    "nitro",
+    "nitro-modules",
+    "calendar",
+    "events",
+    "eventkit",
+    "calendar-contract",
+    "ios",
+    "android"
+  ],
+  "homepage": "https://github.com/jonstuebe/nitro-ui-calendar#readme",
+  "bugs": {
+    "url": "https://github.com/jonstuebe/nitro-ui-calendar/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jonstuebe/nitro-ui-calendar.git",
+    "directory": "package"
+  },
+  "license": "MIT",
+  "author": "Jon Stuebe",
   "type": "module",
+  "module": "src/index.ts",
+  "types": "src/index.ts",
   "exports": {
-    ".": "./src/index.ts"
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./src/index.ts"
+    },
+    "./package.json": "./package.json"
   },
   "imports": {
     "#nitro/*": "./nitrogen/generated/shared/javascript/*.cjs"
   },
-  "dependencies": {
+  "files": [
+    "src",
+    "ios",
+    "android",
+    "nitrogen/generated",
+    "nitro.json",
+    "Package.swift",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "specs": "nitrogen . --out nitrogen/generated",
+    "typecheck": "tsc --noEmit"
+  },
+  "peerDependencies": {
+    "nitro-core": ">=1.0.0-alpha.0 <2.0.0",
+    "nitro-ui-renderer": ">=0.3.0 <1.0.0"
+  },
+  "devDependencies": {
     "nitro-core": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
-    "nitro-ui-renderer": "0.3.0"
+    "nitro-ui-renderer": "0.3.0",
+    "nitrogen": "1.0.0-alpha.nightly.137.gd4793c40b8b8",
+    "typescript": "7.0.2"
+  },
+  "publishConfig": {
+    "access": "public"
   }
 }

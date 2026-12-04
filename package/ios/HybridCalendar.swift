@@ -13,7 +13,7 @@ internal import UIKit
 /// write-only access can only add events, through the default calendar.
 final class HybridCalendar: HybridCalendarSpec {
   private let store = EKEventStore()
-  private let queue = DispatchQueue(label: "app.calendar")
+  private let queue = DispatchQueue(label: "nitroui.calendar")
   private let lock = NSLock()
   private var listeners: [UUID: any Callback<(), Void>] = [:]
   private var observer: (any NSObjectProtocol)?
@@ -396,13 +396,13 @@ final class HybridCalendar: HybridCalendarSpec {
     guard let presenter = Self.frontmostController() else {
       throw RuntimeError("[Failed] There's no screen to show the calendar over.")
     }
-    let promise = Promise___Calendar__CalendarDialogResult.pending()
+    let promise = Promise___NitroCalendar__CalendarDialogResult.pending()
     let session = DialogSession(promise: promise) { [weak self] in self?.session = nil }
     self.session = session
     return (presenter, promise, session)
   }
 
-  /// The controller on top, skipping any on its way out. The same walk as Modules/ShareSheet.
+  /// The controller on top, skipping any on its way out. The same walk UIKit share sheets use.
   private static func frontmostController() -> UIViewController? {
     let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
     let window = scenes.first(where: { $0.activationState == .foregroundActive })?.keyWindow

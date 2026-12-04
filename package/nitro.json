@@ -1,18 +1,19 @@
 {
+  "$schema": "https://nitro.margelo.com/nitro.schema.json",
   "environment": "bare",
   "cxxNamespace": [
-    "app",
+    "nitroui",
     "calendar"
   ],
   "apple": {
-    "moduleName": "Calendar"
+    "moduleName": "NitroCalendar"
   },
   "android": {
     "namespace": [
-      "app",
+      "nitroui",
       "calendar"
     ],
-    "cxxLibName": "Calendar"
+    "cxxLibName": "NitroCalendar"
   },
   "ignorePaths": [
     "**/node_modules",

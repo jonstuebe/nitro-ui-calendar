@@ -1,4 +1,4 @@
-package com.margelo.nitro.app.calendar
+package com.margelo.nitro.nitroui.calendar
 
 import android.content.ContentResolver
 import android.content.ContentUris

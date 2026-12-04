@@ -1,0 +1,19 @@
+{
+  "version": 2,
+  "classes": {
+    "Calendar": {
+      "android": {
+        "implementation": {
+          "className": "HybridCalendar"
+        },
+        "language": "kotlin"
+      },
+      "apple": {
+        "implementation": {
+          "className": "HybridCalendar"
+        },
+        "language": "swift"
+      }
+    }
+  }
+}

@@ -1,4 +1,4 @@
-package com.margelo.nitro.app.calendar
+package com.margelo.nitro.nitroui.calendar
 
 import android.Manifest
 import android.content.ActivityNotFoundException
@@ -34,8 +34,8 @@ import java.util.UUID
  *
  * Android has no write-only calendar access: both levels ask for
  * `READ_CALENDAR` and `WRITE_CALENDAR`. The request runs through the
- * Activity's result registry and tracks "don't ask again" as
- * Modules/Permissions does. Calls arrive on the main Looper; reads and
+ * Activity's result registry and tracks "don't ask again" in
+ * SharedPreferences. Calls arrive on the main Looper; reads and
  * writes run on Nitro's background executor.
  */
 class HybridCalendar : HybridCalendarSpec(), ActivityAttachment {
@@ -58,7 +58,7 @@ class HybridCalendar : HybridCalendarSpec(), ActivityAttachment {
 
   // Read lazily: AndroidHost.context throws until the Activity attaches.
   private val context: Context get() = AndroidHost.context.applicationContext
-  private val prefs: SharedPreferences get() = context.getSharedPreferences("app.calendar", Context.MODE_PRIVATE)
+  private val prefs: SharedPreferences get() = context.getSharedPreferences("nitroui.calendar", Context.MODE_PRIVATE)
   private val activity: FragmentActivity?
     get() = try {
       AndroidHost.activity
@@ -87,7 +87,7 @@ class HybridCalendar : HybridCalendarSpec(), ActivityAttachment {
     val activity = activity
       ?: return Promise.rejected(CalendarStore.failure("Failed", "There's no screen to show the permission dialog over."))
     val request = Request(
-      key = "app.calendar.${UUID.randomUUID()}",
+      key = "nitroui.calendar.${UUID.randomUUID()}",
       level = level,
       rationaleBefore = PERMISSIONS.associateWith(activity::shouldShowRequestPermissionRationale),
       promise = Promise()
@@ -133,7 +133,7 @@ class HybridCalendar : HybridCalendarSpec(), ActivityAttachment {
     request.promise.resolve(response())
   }
 
-  /** Remembers which permissions this answer left denied, or blocked, as Modules/Permissions does. */
+  /** Remembers which permissions this answer left denied, or blocked. */
   private fun record(request: Request) {
     val activity = activity
     val editor = prefs.edit()
@@ -282,7 +282,7 @@ class HybridCalendar : HybridCalendarSpec(), ActivityAttachment {
     val promise = Promise<CalendarDialogResult>()
     dialog = promise
     // Adding the observer replays the events up to RESUMED, so wait for a
-    // pause first: the calendar app covering the Activity. As Modules/MailComposer.
+    // pause first: the calendar app covering the Activity.
     var paused = false
     val lifecycle = activity.lifecycle
     val observer = object : LifecycleEventObserver {
