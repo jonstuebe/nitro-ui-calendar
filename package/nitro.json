@@ -1,0 +1,22 @@
+{
+  "environment": "bare",
+  "cxxNamespace": [
+    "app",
+    "calendar"
+  ],
+  "apple": {
+    "moduleName": "Calendar"
+  },
+  "android": {
+    "namespace": [
+      "app",
+      "calendar"
+    ],
+    "cxxLibName": "Calendar"
+  },
+  "ignorePaths": [
+    "**/node_modules",
+    "**/.build",
+    "**/.swiftpm"
+  ]
+}
