@@ -206,6 +206,11 @@ final class HybridCalendar: HybridCalendarSpec {
       }
       try Self.apply(details, to: event, in: store)
       try Self.mapping { try store.save(event, span: .thisEvent, commit: true) }
+      // With write-only access EventKit hides a saved event's alarms (they
+      // read back as two at the start), so report the ones that were saved.
+      if !Self.hasFullAccess() {
+        return Self.native(event, alarms: (details.alarms ?? []).map { Alarm(relativeOffset: $0.relativeOffset) })
+      }
       return Self.native(event)
     }
   }
@@ -452,7 +457,9 @@ final class HybridCalendar: HybridCalendarSpec {
       isPrimary: calendar.calendarIdentifier == primary)
   }
 
-  private static func native(_ event: EKEvent) -> NativeEvent {
+  private static func native(_ event: EKEvent) -> NativeEvent { native(event, alarms: nil) }
+
+  private static func native(_ event: EKEvent, alarms: [Alarm]?) -> NativeEvent {
     let rule = event.recurrenceRules?.first.map { rule in
       RecurrenceRule(
         frequency: frequency(rule.frequency),
@@ -472,7 +479,7 @@ final class HybridCalendar: HybridCalendarSpec {
       timeZone: event.timeZone?.identifier,
       recurrenceRule: rule,
       // Absolute-date and location alarms have no relative offset; they're left out.
-      alarms: (event.alarms ?? []).filter { $0.absoluteDate == nil }.map { Alarm(relativeOffset: $0.relativeOffset / 60) })
+      alarms: alarms ?? (event.alarms ?? []).filter { $0.absoluteDate == nil }.map { Alarm(relativeOffset: $0.relativeOffset / 60) })
   }
 
   private static func frequency(_ frequency: EKRecurrenceFrequency) -> RecurrenceFrequency {
